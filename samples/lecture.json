@@ -1,0 +1,11 @@
+{
+  "room": "community-lecture",
+  "bindings": {"A": "Z-mic", "B": "A-mic"},
+  "soundchecks": {"A": 7, "B": 12},
+  "beats": [
+    {"background": 100, "A": 30, "B": 0},
+    {"background": 100, "A": 0, "B": 20},
+    {"background": 100, "A": 0, "B": 0},
+    {"background": 100, "A": 0, "B": 0}
+  ]
+}
