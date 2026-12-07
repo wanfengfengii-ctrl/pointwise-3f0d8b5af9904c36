@@ -1,7 +1,7 @@
 import json
 from dataclasses import dataclass
 
-from monitor.inbox import read_received_frame
+from monitor.inbox import TurnMaterial, read_preview_frame, read_received_frame
 from service_support import ServiceError, encode
 
 
@@ -22,7 +22,6 @@ CREATE TABLE IF NOT EXISTS seat_dispositions (
     result TEXT NOT NULL,
     PRIMARY KEY (room, seat, beat),
     UNIQUE (room, seat, play_seq),
-    FOREIGN KEY (room, beat) REFERENCES inbox(room, beat),
     CHECK ((action = 'play') = (play_seq IS NOT NULL))
 );
 '''
@@ -75,10 +74,14 @@ def open_turn(db, room, seat, beat):
     if beat != progress.next_beat:
         raise ServiceError(409, 'out_of_order', room=room, seat=seat, beat=beat,
                            expected_beat=progress.next_beat)
+    preview = read_preview_frame(db, room, beat, seat)
+    if preview is not None:
+        return progress, TurnMaterial(preview.room, preview.beat, preview.material,
+                                      preview.material['issue_id'])
     received = read_received_frame(db, room, beat)
     if received is None:
         raise ServiceError(202, 'waiting', room=room, seat=seat, beat=beat)
-    return progress, received
+    return progress, TurnMaterial(received.room, received.beat, received.material)
 
 
 def _record(db, progress, action, play_seq, next_play, result):

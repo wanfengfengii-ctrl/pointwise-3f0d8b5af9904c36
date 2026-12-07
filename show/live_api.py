@@ -7,13 +7,13 @@ from mix.dispatch import dispatch_frame
 from service_support import JsonHandler, LocalServer, ServiceError, identifier, initialize, ledger, query_beat, run_server
 from show import closing, rooms, seats
 from show.opening import open_room
-from sources import background, checks, frames, microphones
+from sources import background, checks, frames, microphones, previews
 from sources.submissions import submit_input
 
 
 def initialize_live(path):
     initialize(path, rooms.SCHEMA, seats.SCHEMA, checks.SCHEMA, microphones.SCHEMA,
-               background.SCHEMA, frames.SCHEMA, closing.SCHEMA, history.SCHEMA)
+               background.SCHEMA, frames.SCHEMA, closing.SCHEMA, history.SCHEMA, previews.SCHEMA)
 
 
 def _room(data):
@@ -49,6 +49,13 @@ def _dispatch(paths, data):
     return (200 if result.record is not None else 202), result.payload()
 
 
+def _preview_issue(paths, data):
+    with ledger(paths['db'], 'rw') as db:
+        issue = previews.issue_preview(db, _room(data), data.get('beat'), data.get('seat'),
+                                       data.get('issue_id'))
+    return 200, issue.payload()
+
+
 def _public(paths, data):
     room, beat = _room(data), query_beat(data.get('beat'))
     with ledger(paths['db'], 'ro') as db:
@@ -61,7 +68,8 @@ def _public(paths, data):
 class LiveRequestHandler(JsonHandler):
     def do_POST(self):
         self.handle_json('POST', {'/configure': _configure, '/soundcheck': _soundcheck,
-                                  '/open': _open, '/submit': _submit, '/dispatch': _dispatch})
+                                  '/open': _open, '/submit': _submit, '/dispatch': _dispatch,
+                                  '/preview-issue': _preview_issue})
 
     def do_GET(self):
         self.handle_json('GET', {'/public': _public})

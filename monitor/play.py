@@ -16,9 +16,13 @@ class Playback:
     microphone: int
     sound: int
     origins: dict
+    issue_id: str | None = None
 
     def payload(self):
-        return {'status': 'played', 'action': 'play', **asdict(self)}
+        result = {'status': 'played', 'action': 'play', **asdict(self)}
+        if self.issue_id is None:
+            result.pop('issue_id')
+        return result
 
 
 def _render(received, progress, previous, request_id):
@@ -30,7 +34,8 @@ def _render(received, progress, previous, request_id):
     background = half_level(raw_background) if microphone['value'] != 0 or previous_voice else raw_background
     origins = {'background': material['background_origin'], 'microphone': microphone['origin']}
     return Playback(received.room, progress.seat, received.beat, request_id, progress.next_play,
-                    background, microphone['value'], background + microphone['value'], origins)
+                    background, microphone['value'], background + microphone['value'], origins,
+                    received.issue_id)
 
 
 def play_frame(db, room, seat, beat, request_id):
